@@ -44,6 +44,14 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pytest -q
 ```
 
+## 链路预算
+
+```bash
+.venv\Scripts\python -m lora_sim link-budget --distance 1000 --sweep-sf
+```
+
+确定性估算：FSPL + 对数距离损耗，输出 RSSI、SNR、灵敏度、链路余量、最大距离、空中时间和占空比；`--json` 输出机器可读结果。
+
 ## 仿真结果
 
 10 节点、24 小时、60 秒上报、2 次重传、2000mAh 电池：
