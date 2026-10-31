@@ -5,7 +5,7 @@
 > 这是一个**毕业设计项目**，面向微电子、通信工程、嵌入式三个方向：
 > 模拟真实 LoRa 链路的 PDR/RSSI/SNR/时延/功耗，提供 ESP32 + E32 模块的固件骨架，以及传感器前端/电源/PCB 的设计文档。
 >
-> 现在的状态：网络仿真可运行；15 个测试；节点/网关固件可编译（CI 通过）；硬件未实测；论文未写。
+> 现在的状态：网络仿真可运行；19 个测试；节点/网关固件可编译（CI 通过）；硬件未实测；论文未写。
 
 ## 它解决什么问题
 
@@ -40,6 +40,9 @@ py -3.12 -m venv .venv
 # 10 个节点、24 小时、60 秒上报
 .venv\Scripts\python -m lora_sim simulate --nodes 10 --hours 24 --interval 60 --distance 1000 --sf 7 --out output/sim.csv --summary output/sim.json
 
+# SF × 距离扫描
+.venv\Scripts\python -m lora_sim sweep --nodes 5 --hours 6 --sf 7 9 12 --distances 1000 5000 10000 --out output/sweep.csv --summary output/sweep.json
+
 # 测试
 .venv\Scripts\python -m pytest -q
 ```
@@ -71,6 +74,19 @@ py -3.12 -m venv .venv
 
 > 这是仿真结果，不是实测；实物需要复测 RSSI/SNR/PDR/功耗。
 
+## 参数扫描
+
+5 节点、6 小时、60 秒上报、2 次重传：
+
+| SF | 1 km PDR | 5 km PDR | 10 km PDR | 10 km 时延 | 10 km 电池 |
+| --- | --- | --- | --- | --- | --- |
+| SF7 | 1.000 | 0.998 | 0.672 | 1.60s | 331d |
+| SF9 | 1.000 | 1.000 | 0.970 | 0.70s | 255d |
+| SF12 | 1.000 | 1.000 | 1.000 | 0.04s | 77d |
+
+- SF7 在 10 km 靠重传也只能到 0.672；SF9 是折中；SF12 最稳但电池寿命掉到 ~77 天。
+- 扫描窗口/节点数与 24h 结果不同，PDR 会有小幅差异；用同一配置复现。
+
 ## 固件
 
 - `firmware/node`：ESP32 + E32 UART，ADC 采样、二进制帧、CRC16、ACK 等待、重传、深睡。
@@ -89,17 +105,29 @@ P0 用现成 E32 模块降低射频门槛；下一版可换 SX1276/RadioLib 或�
 - 传感器前端：土壤湿度/温湿度、运放缓冲与 RC 滤波、ADC。
 - 电源：18650 + 充电/保护 + LDO/Buck + MOSFET 给 LoRa 模块断电。
 - PCB：2 层、地平面、50Ω 天线走线、模块净空、ESD/去耦、测试点。
-- 详见 `docs/hardware.md`、`docs/bom.md`。
+- 详见 `docs/hardware.md`、`docs/bom.md`、`docs/bringup.md`。
+
+## 文档
+
+- [架构](docs/architecture.md)
+- [协议](docs/protocol.md)
+- [硬件与微电子](docs/hardware.md)
+- [BOM](docs/bom.md)
+- [硬件 bring-up](docs/bringup.md)
+- [评估](docs/evaluation.md)
+- [论文提纲](docs/thesis-outline.md)
+- [里程碑](docs/milestones.md)
+- [安全与合规](docs/safety.md)
 
 ## 目录
 
 | 路径 | 内容 |
 | --- | --- |
-| `src/lora_sim/` | 协议、信道、节点、网关、仿真、CLI |
+| `src/lora_sim/` | 协议、信道、节点、网关、仿真、链路预算、扫描、CLI |
 | `firmware/node/` | 节点固件（ESP32 + E32） |
 | `firmware/gateway/` | 网关固件（ESP32 + E32 + USB） |
-| `tests/` | 协议/信道/网关/仿真测试 |
-| `docs/` | 架构、协议、硬件、BOM、评估、论文提纲、里程碑、安全 |
+| `tests/` | 协议/信道/网关/仿真/链路预算/扫描测试 |
+| `docs/` | 架构、协议、硬件、BOM、bring-up、评估、论文提纲、里程碑、安全 |
 
 ## 和毕业设计的关系
 

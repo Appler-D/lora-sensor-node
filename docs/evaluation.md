@@ -24,6 +24,16 @@
 - 10km：SF7 在 2 次重传后仍只有 0.662 PDR；SF12 灵敏度更高，PDR 1.0，但占空比/功耗显著上升。
 - 结论：距离/可靠性/功耗是三角取舍；远距离优先 SF12 或中继，近距离优先 SF7。
 
+## 参数扫描
+
+```bash
+.venv\Scripts\python -m lora_sim sweep --nodes 5 --hours 6 --sf 7 9 12 --distances 1000 5000 10000 --out output/sweep.csv --summary output/sweep.json
+```
+
+- 输出 `output/sweep.csv`/`output/sweep.json`：每个 SF × 距离的 PDR/时延/RSSI/电池/占空比。
+- 用于画“可靠性 vs 距离 vs 功耗”曲线；不同窗口/节点数结果会有小幅差异。
+- 硬件 bring-up 见 [bringup.md](bringup.md)。
+
 ## 实物验证计划
 
 1. 节点 + 网关在 10m/100m/1km/5km 测试；记录 RSSI/SNR/PDR。

@@ -22,6 +22,7 @@
 .venv\Scripts\python -m ruff check .
 .venv\Scripts\python -m ruff format --check .
 .venv\Scripts\python -m lora_sim simulate --nodes 10 --hours 24 --interval 60 --out output/sim.csv --summary output/sim.json
+.venv\Scripts\python -m lora_sim sweep --nodes 5 --hours 6 --sf 7 9 12 --distances 1000 5000 10000 --out output/sweep.csv --summary output/sweep.json
 pio run -d firmware/node
 pio run -d firmware/gateway
 ```

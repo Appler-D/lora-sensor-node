@@ -11,6 +11,7 @@ from lora_sim.channel import LoRaParams
 from lora_sim.linkbudget import LinkBudget, estimate, sweep_sf
 from lora_sim.protocol import DATA_LEN, FrameError, decode_frame
 from lora_sim.simulation import SimulationConfig, simulate, write_csv, write_json
+from lora_sim.sweep import sweep
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -50,6 +51,18 @@ def _build_parser() -> argparse.ArgumentParser:
 
     decode = sub.add_parser("decode", help="decode a hex frame")
     decode.add_argument("hex", help="hex bytes, e.g. AA5501...")
+
+    sweep_parser = sub.add_parser("sweep", help="sweep SF and distance")
+    sweep_parser.add_argument("--sf", nargs="+", type=int, default=[7, 9, 12])
+    sweep_parser.add_argument(
+        "--distances", nargs="+", type=float, default=[1000.0, 5000.0, 10000.0]
+    )
+    sweep_parser.add_argument("--nodes", type=int, default=5)
+    sweep_parser.add_argument("--hours", type=float, default=6.0)
+    sweep_parser.add_argument("--interval", type=float, default=60.0)
+    sweep_parser.add_argument("--seed", type=int, default=7)
+    sweep_parser.add_argument("--out", type=Path, default=Path("output/sweep.csv"))
+    sweep_parser.add_argument("--summary", type=Path, default=Path("output/sweep.json"))
     return parser
 
 
@@ -153,6 +166,27 @@ def _cmd_decode(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_sweep(args: argparse.Namespace) -> int:
+    rows = sweep(
+        args.sf,
+        args.distances,
+        nodes=args.nodes,
+        hours=args.hours,
+        interval_s=args.interval,
+        seed=args.seed,
+        out_csv=args.out,
+        out_json=args.summary,
+    )
+    for row in rows:
+        print(
+            f"SF{row['sf']:>2} {row['distance_m']:>7.0f}m  "
+            f"PDR={row['pdr']:.3f}  lat={row['mean_latency_s']:.2f}s  "
+            f"RSSI={row['mean_rssi_dbm']:.1f}  battery={row['mean_battery_life_days']:.0f}d"
+        )
+    print(f"saved {args.out} and {args.summary}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -163,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_link_budget(args)
         if args.command == "decode":
             return _cmd_decode(args)
+        if args.command == "sweep":
+            return _cmd_sweep(args)
         parser.error(f"unknown command: {args.command}")
         return 2
     except KeyboardInterrupt:
