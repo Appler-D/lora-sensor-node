@@ -25,6 +25,7 @@ class SimulationConfig:
     retries: int = 2
     sf: int = 7
     tx_power_dbm: float = 14.0
+    frequency_mhz: float = 433.0
     battery_mah: float = 2000.0
     timestep_s: float = 1.0
     retry_backoff_s: float = 2.0
@@ -43,6 +44,8 @@ class SimulationConfig:
             raise ValueError("timestep_s must be positive")
         if self.retries < 0:
             raise ValueError("retries must be >= 0")
+        if self.frequency_mhz <= 0:
+            raise ValueError("frequency_mhz must be positive")
         if self.capture_margin_db < 0:
             raise ValueError("capture_margin_db must be >= 0")
 
@@ -70,7 +73,12 @@ def resolve_overlap(
 
 def simulate(config: SimulationConfig) -> dict[str, Any]:
     rng = random.Random(config.seed)
-    channel = Channel(LoRaParams(sf=config.sf, tx_power_dbm=config.tx_power_dbm), rng)
+    channel = Channel(
+        LoRaParams(
+            sf=config.sf, tx_power_dbm=config.tx_power_dbm, frequency_mhz=config.frequency_mhz
+        ),
+        rng,
+    )
     gateway = Gateway()
     nodes: list[NodeState] = []
     for index in range(config.nodes):

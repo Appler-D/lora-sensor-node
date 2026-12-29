@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from lora_sim.simulation import SimulationConfig, resolve_overlap, simulate
 
 
@@ -63,3 +65,17 @@ def test_bad_config() -> None:
         SimulationConfig(nodes=0)
     with pytest.raises(ValueError):
         SimulationConfig(hours=0)
+    with pytest.raises(ValueError):
+        SimulationConfig(frequency_mhz=0)
+
+
+def test_frequency_changes_rssi() -> None:
+    def mean_rssi(frequency_mhz: float) -> float:
+        config = SimulationConfig(
+            nodes=20, hours=0.015, interval_s=60, seed=5, retries=0, frequency_mhz=frequency_mhz
+        )
+        return simulate(config)["summary"]["mean_rssi_dbm"]
+
+    # One attempt per node and the same shadowing draws, so the only difference
+    # is free-space loss: 20*log10(868/433) dB.
+    assert mean_rssi(433.0) - mean_rssi(868.0) == pytest.approx(6.04, abs=0.02)
