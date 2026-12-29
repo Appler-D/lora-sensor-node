@@ -27,6 +27,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--retries", type=int, default=2)
     sim.add_argument("--sf", type=int, default=7)
     sim.add_argument("--tx-power", type=float, default=14.0)
+    sim.add_argument("--freq", type=float, default=433.0)
     sim.add_argument("--battery-mah", type=float, default=2000.0)
     sim.add_argument("--capture-margin-db", type=float, default=6.0)
     sim.add_argument("--out", type=Path, default=Path("output/sim.csv"))
@@ -61,6 +62,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sweep_parser.add_argument("--nodes", type=int, default=5)
     sweep_parser.add_argument("--hours", type=float, default=6.0)
     sweep_parser.add_argument("--interval", type=float, default=60.0)
+    sweep_parser.add_argument("--freq", type=float, default=433.0)
     sweep_parser.add_argument("--seed", type=int, default=7)
     sweep_parser.add_argument("--out", type=Path, default=Path("output/sweep.csv"))
     sweep_parser.add_argument("--summary", type=Path, default=Path("output/sweep.json"))
@@ -77,6 +79,7 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
         retries=args.retries,
         sf=args.sf,
         tx_power_dbm=args.tx_power,
+        frequency_mhz=args.freq,
         battery_mah=args.battery_mah,
         capture_margin_db=args.capture_margin_db,
     )
@@ -175,6 +178,7 @@ def _cmd_sweep(args: argparse.Namespace) -> int:
         nodes=args.nodes,
         hours=args.hours,
         interval_s=args.interval,
+        frequency_mhz=args.freq,
         seed=args.seed,
         out_csv=args.out,
         out_json=args.summary,

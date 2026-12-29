@@ -13,6 +13,7 @@ from lora_sim.simulation import SimulationConfig, simulate
 FIELDNAMES = [
     "sf",
     "distance_m",
+    "frequency_mhz",
     "pdr",
     "mean_latency_s",
     "mean_rssi_dbm",
@@ -32,6 +33,7 @@ def sweep(
     nodes: int = 5,
     hours: float = 6.0,
     interval_s: float = 60.0,
+    frequency_mhz: float = 433.0,
     seed: int = 7,
     out_csv: str | Path | None = None,
     out_json: str | Path | None = None,
@@ -46,12 +48,14 @@ def sweep(
                 seed=seed,
                 distance_m=float(distance),
                 sf=sf,
+                frequency_mhz=frequency_mhz,
             )
             summary = simulate(config)["summary"]
             rows.append(
                 {
                     "sf": sf,
                     "distance_m": float(distance),
+                    "frequency_mhz": frequency_mhz,
                     "pdr": summary["pdr"],
                     "mean_latency_s": summary["mean_latency_s"],
                     "mean_rssi_dbm": summary["mean_rssi_dbm"],
