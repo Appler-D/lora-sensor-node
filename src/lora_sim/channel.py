@@ -6,7 +6,7 @@ import math
 import random
 from dataclasses import dataclass
 
-# LoRa receiver sensitivity in dBm (typical) from the Semtech SX1276/77/78/88
+# LoRa receiver sensitivity in dBm (typical) from the Semtech SX1276/77/78/79
 # datasheet sensitivity tables; the SX127x family is the radio in the E32 module.
 SENSITIVITY_DBM: dict[float, dict[int, float]] = {
     125.0: {7: -123.0, 8: -126.0, 9: -129.0, 10: -132.0, 11: -133.0, 12: -136.0},

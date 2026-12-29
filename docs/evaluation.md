@@ -12,7 +12,7 @@
 ## 信道模型与出处
 
 - 路径损耗：对数距离模型 + 阴影衰落（高斯，σ = 4 dB），参数可配置。
-- 接收灵敏度：Semtech SX1276/77/78/88 数据手册的 LoRa 灵敏度表（125/250/500 kHz 典型值，SF7–SF12，见 `src/lora_sim/channel.py` 的 `SENSITIVITY_DBM`）；其他带宽按噪声功率 10·log10(BW/125 kHz) 换算。拿到 PDF 后请再核对一遍表值。
+- 接收灵敏度：Semtech SX1276/77/78/79 数据手册的 LoRa 灵敏度表（125/250/500 kHz 典型值，SF7–SF12，见 `src/lora_sim/channel.py` 的 `SENSITIVITY_DBM`）；其他带宽按噪声功率 10·log10(BW/125 kHz) 换算。拿到 PDF 后请再核对一遍表值。
 - 链路成功概率：RSSI 相对灵敏度的余量经 logistic 函数映射，在余量 0 dB 处为 0.5。
 - 碰撞：两帧空中时间重叠即记为碰撞；若一帧 RSSI 比所有重叠帧高 ≥ 捕获门限（默认 6 dB，`--capture-margin-db`），仍可解出。6 dB 是建模假设，不是手册值；实物阶段用实测校准。
 

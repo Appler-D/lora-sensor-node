@@ -53,7 +53,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m lora_sim link-budget --distance 1000 --sweep-sf
 ```
 
-确定性估算：FSPL + 对数距离损耗，灵敏度取 Semtech SX1276/77/78/88 数据手册表（125/250/500 kHz，其他带宽按噪声功率换算），输出 RSSI、SNR、链路余量、最大距离、空中时间和占空比；`--json` 输出机器可读结果。
+确定性估算：FSPL + 对数距离损耗，灵敏度取 Semtech SX1276/77/78/79 数据手册表（125/250/500 kHz，其他带宽按噪声功率换算），输出 RSSI、SNR、链路余量、最大距离、空中时间和占空比；`--json` 输出机器可读结果。
 
 ## 仿真结果
 
