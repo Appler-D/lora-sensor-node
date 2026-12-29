@@ -12,7 +12,8 @@
 ## 信道模型与出处
 
 - 路径损耗：对数距离模型 + 阴影衰落（高斯，σ = 4 dB），参数可配置。
-- 接收灵敏度：Semtech SX1276/77/78/79 数据手册的 LoRa 灵敏度表（125/250/500 kHz 典型值，SF7–SF12，见 `src/lora_sim/channel.py` 的 `SENSITIVITY_DBM`）；其他带宽按噪声功率 10·log10(BW/125 kHz) 换算。拿到 PDF 后请再核对一遍表值。
+- 接收灵敏度：Semtech SX1276/77/78/79 数据手册 Rev. 7（2020-05）第 20 页 `RFS_L125/250/500_HF` 行，条件为 Band 1（862–960 MHz）、最高 LNA 增益、LnaBoost、收发分路；125/250/500 kHz 下 SF7–SF12 的典型值已逐项核对，见 `src/lora_sim/channel.py` 的 `SENSITIVITY_DBM`；其他带宽按噪声功率 10·log10(BW/125 kHz) 换算。
+- 频段注意：E32-433T20D 工作在 433 MHz，属手册的 Band 2（410–525 MHz），手册**没有**给出 Band 2 的 125 kHz LoRa 灵敏度；第 21 页 LF 端口 Band 3（137–175 MHz）的数值比 Band 1 好 1–3 dB（SF7 -125、SF12 -137 dBm）。因此模型沿用 Band 1 数值是偏保守的选择，实物阶段用实测校准。对比仿真与实物前，把 `frequency_mhz` 从默认的 868 改为 433，否则路径损耗会高估约 6 dB。
 - 链路成功概率：RSSI 相对灵敏度的余量经 logistic 函数映射，在余量 0 dB 处为 0.5。
 - 碰撞：两帧空中时间重叠即记为碰撞；若一帧 RSSI 比所有重叠帧高 ≥ 捕获门限（默认 6 dB，`--capture-margin-db`），仍可解出。6 dB 是建模假设，不是手册值；实物阶段用实测校准。
 

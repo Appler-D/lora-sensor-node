@@ -7,7 +7,9 @@ import random
 from dataclasses import dataclass
 
 # LoRa receiver sensitivity in dBm (typical) from the Semtech SX1276/77/78/79
-# datasheet sensitivity tables; the SX127x family is the radio in the E32 module.
+# datasheet Rev. 7 p.20, RFS_L*_HF rows: Band 1 (862-960 MHz), highest LNA gain,
+# LnaBoost, split Rx/Tx path. The datasheet gives no Band 2 (433 MHz) values at
+# 125 kHz, so these are a conservative choice for the 433 MHz E32 module.
 SENSITIVITY_DBM: dict[float, dict[int, float]] = {
     125.0: {7: -123.0, 8: -126.0, 9: -129.0, 10: -132.0, 11: -133.0, 12: -136.0},
     250.0: {7: -120.0, 8: -123.0, 9: -125.0, 10: -128.0, 11: -130.0, 12: -133.0},
