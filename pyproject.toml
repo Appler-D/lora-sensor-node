@@ -15,10 +15,15 @@ dependencies = []
 dev = [
   "pytest>=8,<9",
   "ruff>=0.6,<1",
+  "pyserial>=3.5",
+]
+linktest = [
+  "pyserial>=3.5",
 ]
 
 [project.scripts]
 lora-sim = "lora_sim.cli:main"
+lora-linktest = "lora_sim.linktest:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lora_sim"]

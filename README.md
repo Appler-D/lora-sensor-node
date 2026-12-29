@@ -45,6 +45,15 @@ py -3.12 -m venv .venv
 
 # 测试
 .venv\Scripts\python -m pytest -q
+
+# 串口链路测试（E32 透传模式；需要 pyserial：pip install -e ".[linktest]"）
+# 两块 USB-TTL 接同一台电脑：一端发 100 帧、另一端收，直接输出 PDR/重复/坏帧/时延
+.venv\Scripts\lora-linktest both --send-port COM3 --recv-port COM4 --count 100 --interval 1.0
+
+# 两台电脑各跑一端，再用 report 合并（时延只在同一台机器的时钟下有意义）
+.venv\Scripts\lora-linktest send --port COM3 --count 100 --interval 1.0 --out output/sent.csv
+.venv\Scripts\lora-linktest recv --port COM4 --duration 120 --out output/recv.csv
+.venv\Scripts\lora-linktest report --sent output/sent.csv --received output/recv.csv
 ```
 
 ## 链路预算

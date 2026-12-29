@@ -15,6 +15,7 @@
 - [ ] M0/M1 配置模式；用厂商工具读参数（频段/地址/速率/功率）
 - [ ] UART 9600 8N1；TX/RX 交叉
 - [ ] 两块模块互发 AT/透传测试（USB-TTL）
+- [ ] 透传 PDR 测试：`lora-linktest both --send-port COMx --recv-port COMy --count 100 --interval 1.0`（用法见 README"快速开始"），记录 PDR、坏帧数
 - [ ] 确认频段/功率/占空比合规
 
 ## 3. 节点
