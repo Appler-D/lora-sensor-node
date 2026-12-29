@@ -6,6 +6,14 @@ import math
 import random
 from dataclasses import dataclass
 
+# LoRa receiver sensitivity in dBm (typical) from the Semtech SX1276/77/78/88
+# datasheet sensitivity tables; the SX127x family is the radio in the E32 module.
+SENSITIVITY_DBM: dict[float, dict[int, float]] = {
+    125.0: {7: -123.0, 8: -126.0, 9: -129.0, 10: -132.0, 11: -133.0, 12: -136.0},
+    250.0: {7: -120.0, 8: -123.0, 9: -125.0, 10: -128.0, 11: -130.0, 12: -133.0},
+    500.0: {7: -116.0, 8: -119.0, 9: -122.0, 10: -125.0, 11: -128.0, 12: -130.0},
+}
+
 
 @dataclass(frozen=True, slots=True)
 class LoRaParams:
@@ -29,7 +37,11 @@ class LoRaParams:
 
     @property
     def sensitivity_dbm(self) -> float:
-        return -123.0 - (self.sf - 7) * 2.5
+        table = SENSITIVITY_DBM.get(self.bw_khz)
+        if table is not None:
+            return table[self.sf]
+        # Noise power scales with bandwidth, so shift the 125 kHz table.
+        return SENSITIVITY_DBM[125.0][self.sf] + 10.0 * math.log10(self.bw_khz / 125.0)
 
     @property
     def bitrate_bps(self) -> float:

@@ -28,6 +28,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--sf", type=int, default=7)
     sim.add_argument("--tx-power", type=float, default=14.0)
     sim.add_argument("--battery-mah", type=float, default=2000.0)
+    sim.add_argument("--capture-margin-db", type=float, default=6.0)
     sim.add_argument("--out", type=Path, default=Path("output/sim.csv"))
     sim.add_argument("--summary", type=Path, default=Path("output/sim.json"))
 
@@ -77,6 +78,7 @@ def _cmd_simulate(args: argparse.Namespace) -> int:
         sf=args.sf,
         tx_power_dbm=args.tx_power,
         battery_mah=args.battery_mah,
+        capture_margin_db=args.capture_margin_db,
     )
     result = simulate(config)
     write_csv(result["rows"], args.out)
