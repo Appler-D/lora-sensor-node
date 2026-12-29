@@ -17,9 +17,19 @@ SENSITIVITY_DBM: dict[float, dict[int, float]] = {
 }
 
 
+def free_space_path_loss_db(distance_m: float, frequency_mhz: float) -> float:
+    """Free-space path loss in dB for isotropic antennas."""
+    if distance_m <= 0:
+        raise ValueError("distance_m must be positive")
+    if frequency_mhz <= 0:
+        raise ValueError("frequency_mhz must be positive")
+    distance_km = distance_m / 1000.0
+    return 32.44 + 20.0 * math.log10(distance_km) + 20.0 * math.log10(frequency_mhz)
+
+
 @dataclass(frozen=True, slots=True)
 class LoRaParams:
-    frequency_mhz: float = 868.0
+    frequency_mhz: float = 433.0
     tx_power_dbm: float = 14.0
     sf: int = 7
     bw_khz: float = 125.0
@@ -70,8 +80,9 @@ class Channel:
 
     def path_loss_db(self, distance_m: float) -> float:
         distance = max(1.0, distance_m)
-        base = 31.2 + 10.0 * self.params.path_loss_exp * math.log10(distance)
-        return base + self.rng.gauss(0.0, self.params.shadow_sigma_db)
+        base = free_space_path_loss_db(1.0, self.params.frequency_mhz)
+        loss = base + 10.0 * self.params.path_loss_exp * math.log10(distance)
+        return loss + self.rng.gauss(0.0, self.params.shadow_sigma_db)
 
     def rssi_dbm(self, distance_m: float) -> float:
         return self.params.tx_power_dbm - self.path_loss_db(distance_m)

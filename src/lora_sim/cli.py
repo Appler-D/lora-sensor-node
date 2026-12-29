@@ -38,7 +38,7 @@ def _build_parser() -> argparse.ArgumentParser:
     budget.add_argument("--bw", type=float, default=125.0)
     budget.add_argument("--cr", type=int, default=1)
     budget.add_argument("--tx-power", type=float, default=14.0)
-    budget.add_argument("--freq", type=float, default=868.0)
+    budget.add_argument("--freq", type=float, default=433.0)
     budget.add_argument("--frame-bytes", type=int, default=DATA_LEN + 4)
     budget.add_argument("--interval", type=float, default=60.0)
     budget.add_argument("--tx-gain", type=float, default=0.0)

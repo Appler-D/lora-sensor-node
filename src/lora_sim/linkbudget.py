@@ -6,20 +6,10 @@ import math
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
-from lora_sim.channel import LoRaParams
+from lora_sim.channel import LoRaParams, free_space_path_loss_db
 from lora_sim.protocol import DATA_LEN
 
 DEFAULT_FRAME_BYTES = DATA_LEN + 4
-
-
-def free_space_path_loss_db(distance_m: float, frequency_mhz: float) -> float:
-    """Free-space path loss in dB for isotropic antennas."""
-    if distance_m <= 0:
-        raise ValueError("distance_m must be positive")
-    if frequency_mhz <= 0:
-        raise ValueError("frequency_mhz must be positive")
-    distance_km = distance_m / 1000.0
-    return 32.44 + 20.0 * math.log10(distance_km) + 20.0 * math.log10(frequency_mhz)
 
 
 def path_loss_db(distance_m: float, params: LoRaParams) -> float:

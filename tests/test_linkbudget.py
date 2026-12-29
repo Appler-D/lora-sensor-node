@@ -9,7 +9,8 @@ from lora_sim.linkbudget import estimate, sweep_sf
 
 def test_estimate_is_consistent_with_channel_reference() -> None:
     budget = estimate(LoRaParams(), distance_m=1000.0)
-    assert -99.0 < budget.rssi_dbm < -97.0
+    # 433 MHz, 1 km, n = 2.7: 14 dBm - (25.2 + 81.0) dB = -92.2 dBm.
+    assert -93.0 < budget.rssi_dbm < -91.0
     assert budget.link_margin_db > 20.0
     assert budget.max_range_m > 1000.0
     assert 0.0 < budget.success_probability <= 1.0

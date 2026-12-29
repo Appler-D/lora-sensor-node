@@ -5,6 +5,7 @@ import random
 import pytest
 
 from lora_sim.channel import SENSITIVITY_DBM, Channel, LoRaParams
+from lora_sim.linkbudget import path_loss_db
 
 
 def test_sensitivity_matches_sx1276_datasheet() -> None:
@@ -48,3 +49,13 @@ def test_transmit_returns_values() -> None:
     assert result.path_loss_db > 0
     assert -200.0 < result.rssi_dbm < 50.0
     assert 0.0 <= channel.success_probability(result.rssi_dbm) <= 1.0
+
+
+def test_path_loss_follows_frequency() -> None:
+    def loss(frequency_mhz: float) -> float:
+        params = LoRaParams(frequency_mhz=frequency_mhz, shadow_sigma_db=0.0)
+        return Channel(params, random.Random(1)).path_loss_db(1000.0)
+
+    # Halving the frequency lowers free-space loss by 20*log10(868/433) dB.
+    assert loss(868.0) - loss(433.0) == pytest.approx(6.04, abs=0.02)
+    assert loss(433.0) == pytest.approx(path_loss_db(1000.0, LoRaParams()))
