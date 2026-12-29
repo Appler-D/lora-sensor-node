@@ -6,10 +6,30 @@ import math
 import random
 from dataclasses import dataclass
 
+# LoRa receiver sensitivity in dBm (typical) from the Semtech SX1276/77/78/79
+# datasheet Rev. 7 p.20, RFS_L*_HF rows: Band 1 (862-960 MHz), highest LNA gain,
+# LnaBoost, split Rx/Tx path. The datasheet gives no Band 2 (433 MHz) values at
+# 125 kHz, so these are a conservative choice for the 433 MHz E32 module.
+SENSITIVITY_DBM: dict[float, dict[int, float]] = {
+    125.0: {7: -123.0, 8: -126.0, 9: -129.0, 10: -132.0, 11: -133.0, 12: -136.0},
+    250.0: {7: -120.0, 8: -123.0, 9: -125.0, 10: -128.0, 11: -130.0, 12: -133.0},
+    500.0: {7: -116.0, 8: -119.0, 9: -122.0, 10: -125.0, 11: -128.0, 12: -130.0},
+}
+
+
+def free_space_path_loss_db(distance_m: float, frequency_mhz: float) -> float:
+    """Free-space path loss in dB for isotropic antennas."""
+    if distance_m <= 0:
+        raise ValueError("distance_m must be positive")
+    if frequency_mhz <= 0:
+        raise ValueError("frequency_mhz must be positive")
+    distance_km = distance_m / 1000.0
+    return 32.44 + 20.0 * math.log10(distance_km) + 20.0 * math.log10(frequency_mhz)
+
 
 @dataclass(frozen=True, slots=True)
 class LoRaParams:
-    frequency_mhz: float = 868.0
+    frequency_mhz: float = 433.0
     tx_power_dbm: float = 14.0
     sf: int = 7
     bw_khz: float = 125.0
@@ -29,7 +49,11 @@ class LoRaParams:
 
     @property
     def sensitivity_dbm(self) -> float:
-        return -123.0 - (self.sf - 7) * 2.5
+        table = SENSITIVITY_DBM.get(self.bw_khz)
+        if table is not None:
+            return table[self.sf]
+        # Noise power scales with bandwidth, so shift the 125 kHz table.
+        return SENSITIVITY_DBM[125.0][self.sf] + 10.0 * math.log10(self.bw_khz / 125.0)
 
     @property
     def bitrate_bps(self) -> float:
@@ -56,8 +80,9 @@ class Channel:
 
     def path_loss_db(self, distance_m: float) -> float:
         distance = max(1.0, distance_m)
-        base = 31.2 + 10.0 * self.params.path_loss_exp * math.log10(distance)
-        return base + self.rng.gauss(0.0, self.params.shadow_sigma_db)
+        base = free_space_path_loss_db(1.0, self.params.frequency_mhz)
+        loss = base + 10.0 * self.params.path_loss_exp * math.log10(distance)
+        return loss + self.rng.gauss(0.0, self.params.shadow_sigma_db)
 
     def rssi_dbm(self, distance_m: float) -> float:
         return self.params.tx_power_dbm - self.path_loss_db(distance_m)

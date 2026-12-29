@@ -73,6 +73,7 @@ class NodeState:
     attempts: int = 0
     retries: int = 0
     collisions: int = 0
+    captured: int = 0
     latencies: list[float] = field(default_factory=list)
     rssis: list[float] = field(default_factory=list)
     snrs: list[float] = field(default_factory=list)

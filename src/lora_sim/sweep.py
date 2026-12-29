@@ -21,6 +21,7 @@ FIELDNAMES = [
     "duty_cycle_pct",
     "retries",
     "collisions",
+    "captured",
 ]
 
 
@@ -59,6 +60,7 @@ def sweep(
                     "duty_cycle_pct": summary["duty_cycle_pct"],
                     "retries": summary["retries"],
                     "collisions": summary["collisions"],
+                    "captured": summary["captured"],
                 }
             )
 

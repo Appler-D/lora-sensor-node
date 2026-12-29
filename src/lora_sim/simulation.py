@@ -28,6 +28,9 @@ class SimulationConfig:
     battery_mah: float = 2000.0
     timestep_s: float = 1.0
     retry_backoff_s: float = 2.0
+    # A frame overlapping a weaker frame still decodes when it is stronger
+    # by this margin; this is a modeling assumption, not a datasheet value.
+    capture_margin_db: float = 6.0
 
     def __post_init__(self) -> None:
         if not 1 <= self.nodes <= 250:
@@ -40,6 +43,8 @@ class SimulationConfig:
             raise ValueError("timestep_s must be positive")
         if self.retries < 0:
             raise ValueError("retries must be >= 0")
+        if self.capture_margin_db < 0:
+            raise ValueError("capture_margin_db must be >= 0")
 
 
 def _mean(values: list[float], default: float = 0.0) -> float:
@@ -52,6 +57,15 @@ def _p95(values: list[float], default: float = 0.0) -> float:
     ordered = sorted(values)
     index = min(len(ordered) - 1, round(0.95 * (len(ordered) - 1)))
     return ordered[index]
+
+
+def resolve_overlap(
+    rssi_dbm: float, overlapping_rssi: list[float], capture_margin_db: float
+) -> tuple[bool, bool]:
+    """Return (collision, captured) for a frame that starts while others are on air."""
+    collision = bool(overlapping_rssi)
+    captured = collision and rssi_dbm - max(overlapping_rssi) >= capture_margin_db
+    return collision, captured
 
 
 def simulate(config: SimulationConfig) -> dict[str, Any]:
@@ -76,7 +90,8 @@ def simulate(config: SimulationConfig) -> dict[str, Any]:
         )
 
     duration_s = int(config.hours * 3600)
-    active_until: dict[int, float] = {}
+    # node_id -> (transmission end time, RSSI) of the frame still on air.
+    active: dict[int, tuple[float, float]] = {}
     rows: list[dict[str, Any]] = []
     total_airtime_s = 0.0
 
@@ -91,12 +106,18 @@ def simulate(config: SimulationConfig) -> dict[str, Any]:
             reading=node.pending_reading,
         )
         encoded = encode_data(frame)
-        collision = any(
-            other != node.config.node_id and end > now + 1e-9 for other, end in active_until.items()
-        )
         link = channel.transmit(node.config.distance_m, len(encoded))
-        active_until[node.config.node_id] = now + link.airtime_s
+        overlapping_rssi = [
+            rssi
+            for other, (end, rssi) in active.items()
+            if other != node.config.node_id and end > now + 1e-9
+        ]
+        active[node.config.node_id] = (now + link.airtime_s, link.rssi_dbm)
         total_airtime_s += link.airtime_s
+
+        collision, captured = resolve_overlap(
+            link.rssi_dbm, overlapping_rssi, config.capture_margin_db
+        )
 
         node.attempts += 1
         node.attempts_this_reading += 1
@@ -104,6 +125,8 @@ def simulate(config: SimulationConfig) -> dict[str, Any]:
         node.snrs.append(link.snr_db)
         if collision:
             node.collisions += 1
+        if captured:
+            node.captured += 1
 
         sensor_energy = 0.0
         if new_reading:
@@ -118,7 +141,7 @@ def simulate(config: SimulationConfig) -> dict[str, Any]:
         rx_energy = node.config.rx_current_ma / 1000.0 * node.config.supply_v * 0.05
         node.energy_j += sensor_energy + active_energy + tx_energy + rx_energy
 
-        success = link.success and not collision
+        success = link.success and (not collision or captured)
         latency_value: float | str = ""
         if success and node.first_attempt is not None:
             latency_value = round(now - node.first_attempt, 3)
@@ -153,6 +176,7 @@ def simulate(config: SimulationConfig) -> dict[str, Any]:
                 "rssi_dbm": round(link.rssi_dbm, 3),
                 "snr_db": round(link.snr_db, 3),
                 "collision": int(collision),
+                "captured": int(captured),
                 "success": int(success),
                 "latency_s": latency_value,
             }
@@ -193,6 +217,7 @@ def simulate(config: SimulationConfig) -> dict[str, Any]:
                 "attempts": node.attempts,
                 "retries": node.retries,
                 "collisions": node.collisions,
+                "captured": node.captured,
                 "mean_latency_s": round(_mean(node.latencies), 3),
                 "p95_latency_s": round(_p95(node.latencies), 3),
                 "mean_rssi_dbm": round(_mean(node.rssis), 3),
@@ -218,6 +243,7 @@ def simulate(config: SimulationConfig) -> dict[str, Any]:
         "attempts": sum(node.attempts for node in nodes),
         "retries": sum(node.retries for node in nodes),
         "collisions": sum(node.collisions for node in nodes),
+        "captured": sum(node.captured for node in nodes),
         "mean_latency_s": round(_mean(all_latencies), 3),
         "p95_latency_s": round(_p95(all_latencies), 3),
         "mean_rssi_dbm": round(_mean(all_rssis), 3),
@@ -244,6 +270,7 @@ def write_csv(rows: list[dict[str, Any]], path: str | Path) -> None:
                 "rssi_dbm",
                 "snr_db",
                 "collision",
+                "captured",
                 "success",
                 "latency_s",
             ],
